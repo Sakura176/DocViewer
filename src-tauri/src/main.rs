@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    officewatcher_lib::run()
+    docviewer_lib::run()
 }

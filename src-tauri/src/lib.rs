@@ -1,9 +1,7 @@
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 
 use serde::Serialize;
-use base64::Engine; // 用于 Base64 编码
-use base64::engine::general_purpose;
-use std::fs::{self, Metadata};
+use std::fs::{self};
 
 #[derive(Serialize)]
 struct FileInfo {
@@ -65,12 +63,13 @@ fn read_file(file_path: &str) -> Result<Vec<u8>, String> {
     let bytes = fs::read(file_path)
         .map_err(|err| format!("读取文件失败: {}", err))?;
     println!("读取文件：{}（大小：{}字节）", file_path, bytes.len()); // 调试用
-    // 获取文件扩展名
-    let ext = path
-        .extension()
-        .and_then(|ext| ext.to_str())
-        .unwrap_or("")
-        .to_lowercase();
+    
+    // // 获取文件扩展名
+    // let ext = path
+    //     .extension()
+    //     .and_then(|ext| ext.to_str())
+    //     .unwrap_or("")
+    //     .to_lowercase();
 
     Ok(bytes)
     

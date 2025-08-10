@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "officewatcher",
+  "productName": "docviewer",
   "version": "0.1.0",
-  "identifier": "com.officewatcher.app",
+  "identifier": "com.docviewer.app",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://localhost:1420",
@@ -13,7 +13,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "officewatcher",
+        "title": "docviewer",
         "width": 800,
         "height": 600
       }
