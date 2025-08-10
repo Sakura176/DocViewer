@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Office文档快速查看器</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="src/styles.css">
+    <script type="module" src="/src/main.ts" defer></script>
+</head>
+
+<body>
+    <!-- 顶部导航栏 -->
+    <div class="top-nav">
+        <div class="app-title">
+            <i class="fas fa-file-alt"></i>
+            <span>Office文档快速查看器</span>
+        </div>
+        <div class="nav-controls">
+            <div class="search-container">
+                <i class="fas fa-search"></i>
+                <input type="text" id="search-input" placeholder="搜索文档...">
+            </div>
+            <div class="nav-buttons">
+                <button class="nav-btn" title="设置"><i class="fas fa-cog"></i></button>
+                <button class="nav-btn" title="帮助"><i class="fas fa-question-circle"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主内容区 -->
+    <div class="main-container">
+        <!-- 左侧文件导航 -->
+        <div class="file-navigator">
+            <div class="nav-header">
+                <h2>文件浏览器</h2>
+                <div class="folder-actions">
+                    <button class="folder-action-btn" id="select-folder" title="新建文件夹"><i
+                            class="fas fa-folder-plus"></i></button>
+                    <button class="folder-action-btn" title="刷新"><i class="fas fa-sync-alt"></i></button>
+                </div>
+            </div>
+            <div class="file-tree" id="file-tree">
+                <!-- 文件树将通过TS动态生成 -->
+            </div>
+        </div>
+
+        <!-- 中间文档预览区 -->
+        <div class="document-viewer">
+            <div class="viewer-toolbar">
+                <div class="toolbar-group">
+                    <button class="toolbar-btn" title="上一页"><i class="fas fa-arrow-left"></i></button>
+                    <button class="toolbar-btn" title="下一页"><i class="fas fa-arrow-right"></i></button>
+                </div>
+                <div class="toolbar-group">
+                    <button class="toolbar-btn" title="打印"><i class="fas fa-print"></i></button>
+                    <button class="toolbar-btn" title="下载"><i class="fas fa-download"></i></button>
+                </div>
+                <div class="toolbar-group">
+                    <button class="toolbar-btn" id="fit-width-btn"><i class="fas fa-arrows-alt-h"></i> 适应宽度</button>
+                    <button class="toolbar-btn" id="fit-page-btn"><i class="fas fa-expand"></i> 适应页面</button>
+                </div>
+                <div class="toolbar-group zoom-controls">
+                    <button class="toolbar-btn" id="zoom-out-btn"><i class="fas fa-search-minus"></i></button>
+                    <span id="zoom-level">85%</span>
+                    <button class="toolbar-btn" id="zoom-in-btn"><i class="fas fa-search-plus"></i></button>
+                </div>
+            </div>
+            <div class="viewer-container">
+                <div class="document-preview">
+                    <div class="preview-header">
+                        <span id="document-title">选择文档进行预览</span>
+                        <button class="toolbar-btn" id="fullscreen-btn" style="color: white;"><i
+                                class="fas fa-expand-arrows-alt"></i></button>
+                    </div>
+                    <div class="preview-content" id="preview-content">
+                        <div class="preview-placeholder">
+                            <i class="fas fa-file-alt"></i>
+                            <p>从左侧选择文档进行预览</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧文档属性面板 -->
+        <div class="properties-panel">
+            <div class="properties-header">
+                <h2>文档属性</h2>
+            </div>
+            <div class="properties-content" id="properties-content">
+                <div class="property-section">
+                    <div class="section-title">
+                        <i class="fas fa-info-circle"></i>
+                        <span>基本信息</span>
+                    </div>
+                    <div class="property-item">
+                        <div class="property-label">文件名:</div>
+                        <div class="property-value" id="file-name">-</div>
+                    </div>
+                    <div class="property-item">
+                        <div class="property-label">类型:</div>
+                        <div class="property-value" id="file-type">-</div>
+                    </div>
+                    <div class="property-item">
+                        <div class="property-label">大小:</div>
+                        <div class="property-value" id="file-size">-</div>
+                    </div>
+                    <div class="property-item">
+                        <div class="property-label">位置:</div>
+                        <div class="property-value" id="file-path">-</div>
+                    </div>
+                    <div class="property-item">
+                        <div class="property-label">修改日期:</div>
+                        <div class="property-value" id="file-modified">-</div>
+                    </div>
+                </div>
+
+                <div class="property-section">
+                    <div class="section-title">
+                        <i class="fas fa-file-alt"></i>
+                        <span>文档属性</span>
+                    </div>
+                    <div class="property-item">
+                        <div class="property-label">标题:</div>
+                        <div class="property-value" id="doc-title">-</div>
+                    </div>
+                    <div class="property-item">
+                        <div class="property-label">作者:</div>
+                        <div class="property-value" id="doc-author">-</div>
+                    </div>
+                    <div class="property-item">
+                        <div class="property-label">页数:</div>
+                        <div class="property-value" id="doc-pages">-</div>
+                    </div>
+                    <div class="property-item">
+                        <div class="property-label">字数:</div>
+                        <div class="property-value" id="doc-words">-</div>
+                    </div>
+                    <div class="property-item">
+                        <div class="property-label">创建日期:</div>
+                        <div class="property-value" id="doc-created">-</div>
+                    </div>
+                </div>
+            </div>
+            <div class="quick-actions">
+                <button class="action-btn" id="open-original-btn">
+                    <i class="fas fa-external-link-alt"></i>
+                    打开原始文档
+                </button>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

@@ -1,0 +1,40 @@
+# rustfmt.toml
+edition = "2021"  # 指定Rust版本
+
+# 缩进设置
+tab_spaces = 4               # 使用4个空格代替制表符
+max_width = 100              # 最大行宽
+hard_tabs = false             # 使用空格而非制表符
+
+# 导入排序
+reorder_imports = true        # 重新排序导入
+imports_granularity = "Crate" # 导入分组级别
+
+# 函数与结构体
+fn_args_layout = "Tall"       # 函数参数布局
+struct_lit_width = 18         # 结构体字面量宽度
+
+# if/else 控制流
+control_brace_style = "AlwaysSameLine"  # 大括号风格
+else_single_line = false                # else独占一行
+
+# match 表达式
+match_arm_leading_pipes = "Never"      # match分支前不加竖线
+match_block_trailing_comma = true       # match块尾逗号
+
+comment_width = 80           # 注释最大宽度
+wrap_comments = true          # 自动换行长注释
+normalize_comments = true     # 标准化注释
+
+array_width = 60              # 数组/元组最大宽度
+chain_width = 60              # 方法链最大宽度
+combine_control_expr = false  # 不合并控制表达式
+
+reorder_modules = true        # 重新排序模块声明
+group_imports = "StdExternalCrate" # 导入分组方式
+
+format_macro_matchers = true  # 格式化宏匹配器
+format_macro_bodies = true    # 格式化宏体
+
+error_on_line_overflow = false # 行溢出时不报错
+error_on_unformatted = false   # 未格式化代码不报错
