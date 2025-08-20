@@ -3,25 +3,28 @@
 本项目是一个跨平台的文档预览工具，基于Tauri（桌面应用框架）实现。主要用于完成各类文档的预览和office文档的内部文件查看功能。
 
 ## 二、功能特性
-本地文件夹选择：通过Tauri的dialog插件选择本地文件夹。
-docx文件过滤：自动扫描文件夹中的docx文件，展示文件列表（忽略非docx文件）。
-文档预览：使用docx-preview解析docx文件，支持分页显示、保留原字体、图片渲染等功能。
-错误处理：处理文件不存在、无权限读取、文件损坏等错误，显示友好提示。
++ 本地文件夹选择：通过Tauri的dialog插件选择本地文件夹。  
++ docx文件过滤：自动扫描文件夹中的docx文件，展示文件列表（忽略非docx文件）。  
++ 文档预览：使用docx-preview解析docx文件，支持分页显示、保留原字体、图片渲染等功能。  
++ 错误处理：处理文件不存在、无权限读取、文件损坏等错误，显示友好提示。
 ## 三、环境要求
-前端：Node.js 18+、pnpm 8+、TypeScript 5+。
-后端：Rust 1.70+（Tauri依赖）。
-工具：Tauri CLI（cargo install tauri-cli）。
++ 前端：Node.js 18+、pnpm 8+、TypeScript 5+。  
++ 后端：Rust 1.70+（Tauri依赖）。  
++ 工具：Tauri CLI（cargo install tauri-cli）。
 ## 四、安装与运行
 1. 克隆仓库
-Bash
+```Bash
 git clone https://github.com/Sakura176/DocViewer.git
 cd DocViewer
+```
 1. 安装前端依赖
-Bash
+```Bash
 pnpm install
+```
 1. 运行开发服务器
-Bash
+```Bash
 cargo tauri dev
+```
 （首次运行会下载Rust依赖，耗时较长）
 
 ## 五、使用说明
@@ -84,15 +87,3 @@ DocViewer/
 + [ ] 支持图像预览
 + [ ] 支持PDF预览
 + [ ] 支持word内部文件查看
-
-## 九、贡献指南
-Fork本仓库；
-创建 feature 分支（git checkout -b feature/xxx）；
-提交修改（git commit -am '添加xxx功能'）；
-推送到分支（git push origin feature/xxx）；
-提交Pull Request。
-## 十、版权信息
-本项目采用MIT License，详情请查看LICENSE文件。
-
-## 十一、联系方式
-仓库地址：https://github.com/your-repo/tauri-word-preview
