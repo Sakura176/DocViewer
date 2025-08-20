@@ -50,6 +50,9 @@
         <div class="document-viewer">
             <div class="viewer-toolbar">
                 <div class="toolbar-group">
+                    <button id="tabs"><i class="fas fa-arrow-left"></i></button>
+                </div>
+                <div class="toolbar-group">
                     <button class="toolbar-btn" title="上一页"><i class="fas fa-arrow-left"></i></button>
                     <button class="toolbar-btn" title="下一页"><i class="fas fa-arrow-right"></i></button>
                 </div>
@@ -75,10 +78,6 @@
                                 class="fas fa-expand-arrows-alt"></i></button>
                     </div>
                     <div class="preview-content" id="preview-content">
-                        <div class="preview-placeholder">
-                            <i class="fas fa-file-alt"></i>
-                            <p>从左侧选择文档进行预览</p>
-                        </div>
                     </div>
                 </div>
             </div>
@@ -87,7 +86,7 @@
         <!-- 右侧文档属性面板 -->
         <div class="properties-panel">
             <div class="properties-header">
-                <h2>文档属性</h2>
+                <h2 id="properties-name">文档属性</h2>
             </div>
             <div class="properties-content" id="properties-content">
                 <div class="property-section">

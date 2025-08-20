@@ -13,7 +13,10 @@
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-dialog": "~2",
     "@tauri-apps/plugin-opener": "^2",
-    "docx-preview": "^0.3.6"
+    "docx-preview": "^0.3.6",
+    "highlight.js": "^11.11.1",
+    "pdfjs-dist": "^5.4.54",
+    "xml-formatter": "^3.6.6"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2",

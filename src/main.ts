@@ -1,92 +1,119 @@
-import { invoke } from "@tauri-apps/api/core";
+// src/main.ts
 import { open } from "@tauri-apps/plugin-dialog";
-import { renderAsync } from "docx-preview";
+import { getFiles } from "./lib/fileUtils";
+import { DocumentService } from "./services/documentService";
+import { InspectorTabs } from "./components/InspectorTabs";
+import { EventService, FILE_SELECTED_EVENT } from "./services/eventService";
+import { FileInfo } from "./types/documentTypes";
 
+// 初始化事件服务
+const eventService = new EventService();
+
+// 获取DOM元素
+const selectBtn = document.getElementById('select-folder');
+console.log("selectBtn: ", selectBtn);
+
+const fileTree = document.getElementById('file-tree');
+const previewContent = document.getElementById('preview-content')!;
+const zipEntryTree = document.getElementById('properties-name')!;
+
+// 确保DOM已加载
 window.addEventListener("DOMContentLoaded", () => {
-  // 获取页面元素
-  const selectBtn = document.getElementById('select-folder');
-  const fileTree = document.getElementById('file-tree');
-  const previewContent = document.getElementById('preview-content');
-  // const fileListDiv = document.getElementById('file-list');
-  console.log("tauri app begin");
-  // 点击选择文件夹按钮
+  // 初始化文档服务
+  const documentService = new DocumentService(previewContent, zipEntryTree);
+  
+  // 初始化检查器标签
+  const inspectorTabs = new InspectorTabs('tabs', (mode) => {
+    documentService.setPreviewMode(mode);
+  });
+  
+  // 文件选择按钮事件
   if (selectBtn) {
+    console.log("selectBtn is true");
+    
     selectBtn.addEventListener('click', async () => {
-      try {
-        // 打开文件夹选择对话框
-        const selected = await open({
-          directory: true,
-          multiple: false,
-          title: '请选择文件夹'
-        });
-
-        if (selected) {
-          // currentFolderDiv.innerHTML = `<p>当前文件夹: <strong>${selected}</strong></p>`;
-
-
-          // 调用 Rust 后端获取文件列表
-          const files = await invoke('get_files', { folderPath: selected });
-
-          // 显示文件列表
-          if (files.length > 0) {
-            let html = '<h3>文件列表:</h3>';
-            files.forEach(file => {
-              if (file.ext == 'docx') {
-                html += `<div class="file-item" data-path="${file.path}">
-                <img src="src/assets/docx.svg" alt="docx文档" class="file-icon">
-                ${file.name}</div>`;
-              } else {
-                html += `<div class="file-item">📄 ${file.name}</div>`;
-              }
-            });
-
-            if (fileTree) {
-              fileTree.innerHTML = html;
-
-              fileTree.addEventListener('click', async (e) => {
-                const target = e.target as HTMLElement;
-                const fileItem = target.closest('.file-item') as HTMLDivElement | null;
-                // 获取文件路径（从data-path属性中提取）
-                const filePath = fileItem.dataset.path;
-                console.log('点击了文件:', filePath);
-                if (!fileItem) return;
-
-                try {
-                  const result = await invoke<Uint8Array>("read_file", { filePath });
-                  console.log("result构造函数:", result.constructor.name); // 应输出"Uint8Array"
-                  console.log("读取文件成功：", filePath, "（大小：", result.length, "字节）"); // 调试用（可选）
-                  const uint8Array = Uint8Array.from(result);
-                  console.log("uint8Array构造函数:", uint8Array.constructor.name); // 输出"Uint8Array"（正确）
-                  const arrayBuffer = uint8Array.buffer;
-                  console.log("ArrayBuffer类型:", arrayBuffer instanceof ArrayBuffer); // 必须为true
-                  console.log("ArrayBuffer大小：", arrayBuffer); // 应与result.length一致（可选）
-
-                  if (!previewContent) return;
-                  previewContent.innerHTML = "";
-                  await renderAsync(arrayBuffer, previewContent, null, {
-                    className: "docx-preview",
-                    breakPage: true,
-                    ignoreFonts: false,
-                  });
-                } catch (error) {
-                  console.error("预览失败：", error);
-                  // 错误情况下，显示友好提示（避免执行后续代码）
-                  if (previewContent) {
-                    previewContent.innerHTML = `<p style="color: red;">无法预览文件：${(error as Error).message}</p>`;
-                  }
-                }
-
-              });
-            }
-          } else {
-            // fileListDiv.innerHTML = '<p>这个文件夹是空的</p>';
-          }
-        }
-      } catch (error) {
-        // fileListDiv.innerHTML = `<p style="color:red;">出错啦: ${error}</p>`;
+      console.log(" select-folder clicked");
+      
+      const selected = await open({
+        directory: true,
+        multiple: false,
+        title: '请选择文件夹'
+      });
+      
+      if (selected) {
+        loadFolder(selected);
       }
     });
   }
+  
+  // 加载文件夹内容
+  async function loadFolder(folderPath: string) {
+    if (!fileTree) return;
+    console.log("folder path: ", folderPath);
+    
+    try {
+      const files = await getFiles(folderPath);
+      renderFileList(files);
+    } catch (error) {
+      fileTree.innerHTML = `<p style="color: red;">获取文件失败：${error}</p>`;
+    }
+  }
+  
+  // 渲染文件列表
+  function renderFileList(files: FileInfo[]) {
+    if (!fileTree) return;
+    
+    if (files.length === 0) {
+      fileTree.innerHTML = '<p>文件夹为空</p>';
+      return;
+    }
+    
+    const fileListHTML = files
+      .map(file => createFileItem(file))
+      .join('');
+
+    
+    fileTree.innerHTML = `<h3 class="nav-header">文件列表（共${files.length}个）</h3>${fileListHTML}`;
+    const title = document.getElementById('document-title');
+
+    // 添加文件点击事件
+    fileTree.querySelectorAll('.file-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const filePath = item.getAttribute('data-path')!;
+        const fileExt = item.getAttribute('data-ext')!;
+        if (title) {
+          title.innerText = `当前文档: ${filePath}`;
+        }
+        
+        // 触发文件选择事件
+        eventService.emit(FILE_SELECTED_EVENT, {
+          path: filePath,
+          ext: fileExt,
+        });
+      });
+    });
+  }
+  
+  // 创建文件项HTML
+  function createFileItem(file: FileInfo): string {
+    const isOffice = ['docx', 'xlsx', 'pptx'].includes(file.ext.toLowerCase());
+    const isPdf = file.ext.toLowerCase() === 'pdf';
+    
+    const icon = isOffice ? `<img src="src/assets/docx.svg" class="file-icon">` :
+               isPdf ? `<img src="src/assets/pdf.svg" class="file-icon">` :
+               `<span class="generic-icon">📄</span>`;
+    
+    return `
+      <div class="file-item" data-path="${file.path}" data-ext="${file.ext}">
+        ${icon}
+        <span class="file-name">${file.name}</span>
+      </div>
+    `;
+  }
+  
+  // 监听文件选择事件
+  eventService.on(FILE_SELECTED_EVENT, (file: FileInfo) => {
+    documentService.setCurrentFile(file);
+    inspectorTabs.setMode('preview');
+  });
 });
-
-
