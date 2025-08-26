@@ -18,4 +18,4 @@ export interface ZipEntry {
 }
 
 // 预览模式
-export type PreviewMode = 'preview' | 'explorer';
+// export type PreviewMode = 'preview' | 'explorer';

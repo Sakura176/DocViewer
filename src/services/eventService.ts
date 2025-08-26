@@ -2,7 +2,7 @@
 
 // 自定义事件类型
 export const FILE_SELECTED_EVENT = 'file-selected';
-export const MODE_CHANGED_EVENT = 'mode-changed';
+// export const MODE_CHANGED_EVENT = 'mode-changed';
 
 // 事件总线实现
 export class EventService {

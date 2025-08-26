@@ -2,7 +2,7 @@
 import { open } from "@tauri-apps/plugin-dialog";
 import { getFiles } from "./lib/fileUtils";
 import { DocumentService } from "./services/documentService";
-import { InspectorTabs } from "./components/InspectorTabs";
+// import { InspectorTabs } from "./components/InspectorTabs";
 import { EventService, FILE_SELECTED_EVENT } from "./services/eventService";
 import { FileInfo } from "./types/documentTypes";
 
@@ -15,7 +15,7 @@ console.log("selectBtn: ", selectBtn);
 
 const fileTree = document.getElementById('file-tree');
 const previewContent = document.getElementById('preview-content')!;
-const zipEntryTree = document.getElementById('properties-name')!;
+const zipEntryTree = document.getElementById('zip-entry-tree')!;
 
 // 确保DOM已加载
 window.addEventListener("DOMContentLoaded", () => {
@@ -23,9 +23,9 @@ window.addEventListener("DOMContentLoaded", () => {
   const documentService = new DocumentService(previewContent, zipEntryTree);
   
   // 初始化检查器标签
-  const inspectorTabs = new InspectorTabs('tabs', (mode) => {
-    documentService.setPreviewMode(mode);
-  });
+  // const inspectorTabs = new InspectorTabs('tabs', (mode) => {
+  //   documentService.setPreviewMode(mode);
+  // });
   
   // 文件选择按钮事件
   if (selectBtn) {
@@ -114,6 +114,6 @@ window.addEventListener("DOMContentLoaded", () => {
   // 监听文件选择事件
   eventService.on(FILE_SELECTED_EVENT, (file: FileInfo) => {
     documentService.setCurrentFile(file);
-    inspectorTabs.setMode('preview');
+    // inspectorTabs.setMode('preview');
   });
 });
