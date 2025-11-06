@@ -1,7 +1,11 @@
+use quick_xml::Reader;
+use quick_xml::{events::Event, Writer};
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 use serde::Serialize;
 use std::{
-    fs::{self}, io::Read, path::Path
+    fs::{self},
+    io::{Cursor, Read},
+    path::Path,
 };
 use zip::ZipArchive;
 
@@ -158,12 +162,41 @@ fn read_zip_entry(zip_path: &str, entry_path: &str) -> Result<Vec<u8>, String> {
     let file = std::io::BufReader::new(file);
     let mut archive =
         ZipArchive::new(file).map_err(|e| format!("无法解析ZIP文件 `{}`：{}", zip_path, e))?;
-    
-    let mut entry = archive.by_name(entry_path).map_err(|e| format!("读取 ZIP 条目失败：{}", e))?;
-    let mut buffer = Vec::new();
-    entry.read_to_end(&mut buffer).map_err(|e| format!("读取 ZIP 条目内容失败：{}", e))?;
 
-    Ok(buffer)
+    let mut entry = archive
+        .by_name(entry_path)
+        .map_err(|e| format!("读取 ZIP 条目失败：{}", e))?;
+    let mut buffer = Vec::new();
+    entry
+        .read_to_end(&mut buffer)
+        .map_err(|e| format!("读取 ZIP 条目内容失败：{}", e))?;
+    // vec 转str
+    let content =
+        String::from_utf8(buffer.clone()).map_err(|e| format!("无法将内容转换为字符串：{}", e))?;
+    //
+    let formatted_xml = pretty_print_xml(content.as_str());
+    // String 转 vec
+    let formatted_xml_vec = formatted_xml.unwrap().as_bytes().to_vec();
+    Ok(formatted_xml_vec)
+}
+
+fn pretty_print_xml(xml: &str) -> Result<String, Box<dyn std::error::Error>> {
+    let mut reader = Reader::from_str(xml);
+    reader.trim_text(true);
+
+    let mut writer = Writer::new_with_indent(Cursor::new(Vec::new()), b' ', 4);
+    let mut buf = Vec::new();
+
+    loop {
+        match Reader::read_event(&mut reader, &mut buf)? {
+            Event::Eof => break,
+            event => writer.write_event(event)?,
+        }
+    }
+
+    let result = writer.into_inner().into_inner();
+    // println!("format xml: {}", String::from_utf8(result).unwrap());
+    Ok(String::from_utf8(result)?)
 }
 
 fn detect_content_type(path: &str) -> String {

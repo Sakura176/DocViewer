@@ -2,14 +2,156 @@
 import { renderAsync } from "docx-preview";
 import * as pdfjs from "pdfjs-dist";
 import { readFile, getZipStructure, readZipEntry } from "../lib/fileUtils";
-import { FileInfo, ZipEntry } from "../types/documentTypes";
+import { FileInfo, ZipEntry, TreeNode } from "../types/documentTypes";
 import xmlFormatter from "xml-formatter";
-import hljs from "highlight.js";
+// import hljs from "highlight.js";
 import "highlight.js/lib/languages/xml"; // 注册XML语言支持
 
 // 初始化PDF.js
 pdfjs.GlobalWorkerOptions.workerSrc =
-  "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.4.120/build/pdf.worker.min.js";
+  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/5.4.54/pdf.worker.min.js";
+
+/**
+ * 格式化文件大小为人类可读的格式
+ *
+ * @param {number} bytes - 文件大小（字节）
+ * @returns {string} 格式化后的文件大小字符串
+ */
+function formatFileSize(bytes: number): string {
+  if (bytes === 0) return "0 B";
+  const k = 1024;
+  const sizes = ["B", "KB", "MB", "GB"];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
+}
+
+/**
+ * 获取条目图标（基于文件类型）
+ *
+ * @param {ZipEntry} entry - 文件条目
+ * @returns {string} 图标HTML字符串
+ */
+function getEntryIcon(entry: ZipEntry): string {
+  if (entry.is_dir) return '<span class="folder-icon">📁</span>';
+  if (entry.content_type.startsWith("image/"))
+    return '<span class="image-icon">🖼️</span>';
+  if (entry.content_type.includes("xml") || entry.content_type.includes("xsd"))
+    return '<span class="xml-icon">📄</span>';
+  if (
+    entry.content_type.startsWith("text/") ||
+    entry.content_type.includes("markdown")
+  )
+    return '<span class="text-icon">📝</span>';
+  if (
+    entry.content_type.includes("javascript") ||
+    entry.content_type.includes("json")
+  )
+    return '<span class="code-icon">💻</span>';
+  if (entry.content_type.includes("zip") || entry.content_type.includes("rar"))
+    return '<span class="archive-icon">📦</span>';
+  return '<span class="file-icon">📄</span>';
+}
+
+/**
+ * 构建树状结构（将扁平列表转换为层次结构）
+ *
+ * @param {ZipEntry[]} entries - 扁平的文件条目数组
+ * @returns {TreeNode[]} 树状结构数组
+ */
+function buildTree(entries: ZipEntry[]): TreeNode[] {
+  const tree: TreeNode[] = [];
+  const map: Record<string, TreeNode> = {};
+
+  // 创建所有节点
+  entries.forEach((entry) => {
+    console.log("path: ", entry.path);
+    const parts = entry.path.split("/");
+    console.log("parts: ", parts);
+    let currentPath = "";
+
+    parts.forEach((part, index) => {
+      if (part === "") return;
+      const isLast = index === parts.length - 1;
+      const isFolder = entry.is_dir || !isLast;
+      currentPath = currentPath ? `${currentPath}/${part}` : part;
+      console.log("currentPath: ", currentPath);
+      if (!map[currentPath]) {
+        const node: TreeNode = {
+          path: currentPath,
+          name: part,
+          is_dir: isFolder,
+          size: isFolder ? 0 : entry.size,
+          content_type: isFolder ? "folder" : entry.content_type,
+          children: [],
+        };
+
+        map[currentPath] = node;
+
+        // 添加到父节点或根树
+        const parentPath = currentPath.substring(
+          0,
+          currentPath.lastIndexOf("/"),
+        );
+        if (parentPath && map[parentPath]) {
+          map[parentPath].children.push(node);
+        } else if (!parentPath) {
+          tree.push(node);
+        }
+      }
+    });
+  });
+
+  return tree;
+}
+/**
+ * 递归渲染树结构
+ *
+ * @param {TreeNode[]} nodes - 树节点数组
+ * @param {number} [level=0] - 当前层级（内部使用）
+ * @returns {string} 渲染后的HTML字符串
+ */
+function renderTree(nodes: TreeNode[], level: number = 0): string {
+  let html = "";
+
+  nodes.forEach((node) => {
+    const icon = getEntryIcon(node);
+    const size = node.is_dir ? "" : formatFileSize(node.size);
+    const children = renderTree(node.children, level + 1);
+    const hasChildren = node.children.length > 0;
+    const folderClass = hasChildren ? "" : " collapsed";
+    const folderCount = node.is_dir ? `${node.children.length} 项` : "";
+
+    if (node.is_dir) {
+      html += `
+            <div class="folder-item">
+              <div class="folder-header${folderClass}"
+                   data-path="${node.path}"
+                   data-type="folder">
+                <div class="folder-toggle">▼</div>
+                <div class="entry-icon">${icon}</div>
+                <div class="folder-name">${node.name}</div>
+                <div class="folder-count">${folderCount}</div>
+              </div>
+              <div class="folder-children">
+                ${children}
+              </div>
+            </div>
+          `;
+    } else {
+      html += `
+            <div class="zip-entry"
+                 data-path="${node.path}"
+                 data-type="${node.content_type}">
+              <div class="entry-icon">${icon}</div>
+              <div class="entry-name">${node.name}</div>
+              <div class="entry-size">${size}</div>
+            </div>
+          `;
+    }
+  });
+
+  return html;
+}
 
 export class DocumentService {
   private currentFile: FileInfo | null = null;
@@ -26,14 +168,6 @@ export class DocumentService {
     this.renderDocument();
   }
 
-  // // 切换预览模式
-  // setPreviewMode(mode: PreviewMode) {
-  //   this.previewMode = mode;
-  //   if (this.currentFile) {
-  //     this.renderDocument();
-  //   }
-  // }
-
   // 渲染文档
   private async renderDocument() {
     if (!this.currentFile) return;
@@ -49,7 +183,7 @@ export class DocumentService {
       // if (this.previewMode === 'preview') {
       await this.renderPreview(arrayBuffer);
       // } else {
-      await this.renderExplorer(arrayBuffer);
+      await this.renderExplorer();
       // }
     } catch (error) {
       this.previewContainer.innerHTML = `<p class="error">预览失败：${error}</p>`;
@@ -100,42 +234,31 @@ export class DocumentService {
 
       await page.render({
         canvasContext: context,
+        canvas: canvas,
         viewport: viewport,
       }).promise;
     }
   }
 
   // 渲染文档结构浏览器
-  private async renderExplorer(arrayBuffer: ArrayBuffer) {
+  private async renderExplorer() {
     if (!this.currentFile) return;
     console.log("currentFile: ", this.currentFile);
 
     try {
       const structure = await getZipStructure(this.currentFile.path);
+      const tree = buildTree(structure);
 
       let html = `<div class="zip-explorer">
         <div class="zip-header">
-          <h3>内部结构: ${this.currentFile.name}</h3>
+          <h3>内部结构</h3>
           <div class="file-count">${structure.length} 个文件</div>
         </div>
-        <div class="zip-tree">`;
+        <div class="zip-tree">
+        ${renderTree(tree)}
+      </div>
+        </div>`;
 
-      structure.forEach((entry) => {
-        const icon = this.getEntryIcon(entry);
-        const size = entry.is_dir ? "" : `(${this.formatFileSize(entry.size)})`;
-
-        html += `
-          <div class="zip-entry ${entry.content_type}"
-               data-path="${entry.path}"
-               data-type="${entry.content_type}">
-            <div class="entry-icon">${icon}</div>
-            <div class="entry-name">${entry.path}</div>
-            <div class="entry-size">${size}</div>
-          </div>
-        `;
-      });
-
-      html += `</div></div>`;
       this.zipEntryTree.innerHTML = html;
 
       // 添加条目点击事件
@@ -161,6 +284,7 @@ export class DocumentService {
           const content = Uint8Array.from(fileData);
           console.log("uint8Array构造函数:", content.constructor.name); // 输出"Uint8Array"（正确）
           // const content = uint8Array.buffer;
+          console.log("content buffer: ", content.buffer);
           this.showZipEntryContent(path, type, content);
         } catch (error) {
           this.zipEntryTree.innerHTML = `<p class="error">读取条目失败: ${error}</p>`;
@@ -182,22 +306,19 @@ export class DocumentService {
 
       const decoder = new TextDecoder("utf-8");
       const xmlContent = decoder.decode(data);
+      console.log("xml content: {}", xmlContent);
       // 3. 格式化XML（调整缩进为2个空格，换行符为\n）
       const formattedXml = xmlFormatter(xmlContent, {
         indentation: "  ", // 缩进字符（可选：'\t'或'  '）
         lineSeparator: "\n", // 换行符（可选：'\r\n'或'\n'）
       });
-      // 调试：打印格式化后的内容（确认有缩进和换行）
-      console.log("Formatted XML:", formattedXml);
       // 4. 显示并高亮XML
-      // xmlCodeEl.textContent = formattedXml;
-      // hljs.highlightElement(xmlCodeEl); // 应用语法高亮
       contentHtml = `
         <div class="entry-viewer">
           <div class="entry-header">
             <h4>${entryPath}</h4>
           </div>
-          <pre class="xml-content">${this.escapeHtml(formattedXml)}</pre>
+          <pre class="xml-content">${this.escapeHtml(xmlContent)}</pre>
         </div>
       `;
     } else if (contentType === "image") {
@@ -220,7 +341,7 @@ export class DocumentService {
             <h4>${entryPath}</h4>
           </div>
           <div class="binary-info">
-            <p>二进制文件 (${this.formatFileSize(data.length)})</p>
+            <p>二进制文件 (${this.formatFileSize(xmlContent)})</p>
           </div>
         </div>
       `;

@@ -5,7 +5,6 @@ const host = process.env.TAURI_DEV_HOST;
 
 // https://vitejs.dev/config/
 export default defineConfig(async () => ({
-
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //
   // 1. prevent vite from obscuring rust errors
@@ -27,6 +26,14 @@ export default defineConfig(async () => ({
       ignored: ["**/src-tauri/**"],
       usePolling: true,
     },
-    cors:true,
+    cors: true,
+  },
+  optimizeDeps: {
+    include: ["pdfjs-dist"],
+  },
+  build: {
+    rollupOptions: {
+      external: ["pdfjs-dist/build/pdf.worker"],
+    },
   },
 }));
